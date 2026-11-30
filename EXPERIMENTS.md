@@ -140,8 +140,8 @@ this choice was made after seeing half B, so its half-B gain is not a fully inde
 ## 6. Reducing false alarms (2026-11-30) · `improved_gru.ipynb` section 7
 
 **What the false alarms are** (recommended model, seed 0: 16 runs of false-alarm windows = 12 FP in the paper's metric):
-- 7 of 16 start 1–7 min from a real label (January drives, March sessions 13, 14, 18): most likely the same
-  handling event, just outside the ±1 min tolerance.
+- 7 of 16 start 1–7 min from a real label (January drives, March sessions 13, 14, 18). We guessed these were the
+  same handling event just outside the ±1 min tolerance; entry 9b checked it: only 1–2 have a label within 5 min.
 - 9 of 16 come from two March sessions (11: 20 March 18:12–18:30, about every 3 min; 12: 21 March ~11:00).
   The box was clearly moving (|a| up to 11.6 vs 9.8 at rest) but nothing is labelled there.
 
@@ -220,6 +220,52 @@ Same 3 trained denoising models; only the score changes. Settings fixed in advan
 - *Classical baseline (presentation point):* Isolation Forest on simple window statistics (0.812) almost matches
   the plain GRU-AE (0.817). Only the denoising GRU-AE (0.843) clearly beats it, by ~0.03 AUROC.
 
+## 9. Open questions: session starts, wider label tolerance, sessions 11 and 12 (2026-11-30) · `improved_gru.ipynb` section 8
+
+**9a. Session starts.** Labels #3, #19 and #37 (numbered from 0) sit in the first 6–8 rows of their sessions, so no
+9-row window inside the session reaches them. Fallback: a second DAE (σ 0.5, imu6) with L = 6, used only for the 60
+test rows that have no 9-row window yet. L = 6 was fixed in advance (shortest window tied with L = 9 in 5.3 that
+reaches all 39 labels). Scores divided by each model's validation q95. Mean of 3 seeds:
+
+| Variant | Labels reachable | TP | FP | Session-start rows flagged (validation / test) |
+|---|---|---|---|---|
+| L = 9 only (recommended) | 36 | 36 | 12 | – |
+| L = 6 only | 39 | 34.3 | 15.3 | 26 % / 17 % |
+| L = 9 + L = 6 at starts, one threshold | 39 | 34.7 | 14.3 | 25 % / 16 % |
+| L = 9 + L = 6 at starts, own q95 for start rows | 39 | 36 | 12.7 | 6 % / 0 % |
+| ens + median of last 3, L = 9 only | 36 | 36 | 10 | – |
+| ens + median of last 3, + L = 6 at starts | 39 | 33 | 10 | 29 % / 15 % |
+| ens + median of last 3, + L = 6 at starts, own q95 for start rows | 39 | 36 | 11 | 6 % / 0 % |
+
+The L = 6 model alone ranks as well as L = 9 (row AUROC 0.843 on CORE rows, AUPRC 0.784).
+
+**Conclusion.** Not worth it. The starts of normal validation sessions look abnormal too (a quarter of their
+rows exceed the normal q95, probably because the box was just picked up). With one threshold they raise it and
+anomalies elsewhere are lost; with their own threshold not a single test start row is flagged.
+
+**9b. Are the "false alarms" the same event, just outside ±1 min?** Same flags as entry 6 (q95); every ±1 min
+false alarm checked again for a label within ±2 / ±3 / ±5 min of its window. Diagnostic only, TP unchanged.
+
+| Method | TP | FP (±1 min) | no label within ±2 | ±3 | ±5 min |
+|---|---|---|---|---|---|
+| a) raw error | 36 | 12 | 10.7 | 10.7 | 9.7 |
+| ens + median of last 3 | 36 | 10 | 10 | 9 | 9 |
+| ens c4 | 32 | 6 | 5 | 4 | 4 |
+| random flags, same count as ens + median (50 draws) | 36.1 | 190.6 | 175.7 | 167.8 | 155.1 |
+
+Share of CORE rows within ±1 / ±3 / ±5 min of a label: 38 % / 52 % / 56 %.
+
+**Conclusion.** No: only 1–2 false alarms have a label within 5 min. This corrects the guess in entry 6 ("most
+likely the same handling event"). Of the 10 false alarms of ens + median of last 3, 5 are in test session 11,
+3 in session 12, 1 in session 13 (label within 3 min) and 1 in the January drive (session 2).
+
+**9c. Test sessions 11 and 12.** Session 11 (20 March 18:12–18:32, 121 rows) and 12 (21 March 10:57–11:09,
+65 rows) have no labels, but |a| reaches 11.6 and 11.0 m/s² (7 and 3 rows above 10.5; normal March sessions 0–1),
+and the 3-seed error is over the threshold in 49 and 22 rows, like labelled sessions. Figure:
+`slides/fig_sessions_11_12.png`. We can't tell from the data whether these are unlabelled handling events or
+ordinary loading; a question for the data owners. If they are events, most of our remaining false alarms are not
+false.
+
 ## Where we stand (2026-11-30)
 
 | Step | Row AUROC | TP / FP |
@@ -231,7 +277,11 @@ Same 3 trained denoising models; only the score changes. Settings fixed in advan
 | or + median AND gated ratio (6) | 0.817 | ~33 / ~6 |
 
 Tried and didn't help: attention (6 variants), engineered features, demeaned MAG, hidden 32, bidirectional
-encoder, Mahalanobis scores, latent-space detectors, adaptive thresholds without gating, a GBM threshold model.
+encoder, Mahalanobis scores, latent-space detectors, adaptive thresholds without gating, a GBM threshold model,
+a shorter fallback window at session starts (entry 9).
 
-Open ideas: shorter windows at session starts (anomalies #3, #37 unreachable), re-score with ±3 min tolerance to
-see how many "false alarms" are the same event, ask what happened in test sessions 11 and 12.
+Remaining limits: 3 labels at session starts can't be caught without extra false alarms; 8 of the 10 remaining
+false alarms are in two unlabelled test sessions (ask the data owners); with 39 labels and one test file,
+AUROC differences of ~0.01 are at the edge of the seed spread.
+
+Presentation of entries 5–9: `slides/progress.pptx` (built by `slides/build_progress_deck.js`).

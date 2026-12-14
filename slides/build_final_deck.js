@@ -1,12 +1,13 @@
-// Final overview deck (Lithuanian): the whole project from EDA to conclusions.
+// Final overview deck (Lithuanian, 20 slides) with the user's palette
+// (#251f1b #f6f6f6 #4e4d4c #ffffff #f9c25c #f28d5a #eb5757 #b85f73 #bc7488 #bf889d). Writes final.pptx/.pdf.
 // Build (from anywhere):
 //   uv run --no-project --with pandas --with matplotlib python slides/make_final_figs.py
 //   NODE_PATH=<dir with pptxgenjs and image-size> PPTX_SKILL_DIR=<pptx skill dir> node slides/build_final_deck.js --pdf
 // Theme follows build_progress_deck.js. Every number on the slides is the one in report/ataskaita.pdf
 // (report/data.py and report/content.py); the plots in final_figs/ are drawn from the same CSVs by make_final_figs.py.
-// fig_anomaly.png and fig_timeline.png are the earlier Lithuanian figures in slides/, reused as they are.
+// fig_anomaly.png (redrawn) and fig_timeline.png (recoloured) come from make_final_figs.py as well.
 // Layouts vary on purpose (plot + one line, one big number, two columns, notes placed on the plot), so the
-// slides do not all share one card grid. Colour: teal = what worked, orange = what did not, the rest grey.
+// slides do not all share one card grid. Colour: mauve B85F73 = what worked, red EB5757 = what did not, the rest neutral.
 const path = require("path");
 const pptxgen = require("pptxgenjs");
 const { imageSize } = require("image-size");
@@ -14,7 +15,7 @@ const { applyTheme } = require(process.env.PPTX_SKILL_DIR + "/scripts/apply_them
 
 const HERE = __dirname;
 const FIG = (f) => path.join(HERE, "final_figs", f);
-const OLD = (f) => path.join(HERE, f);
+const OLD = (f) => path.join(HERE, "final_figs", f);
 const OUT = path.join(HERE, "final.pptx");
 
 const THEME = {
@@ -22,11 +23,13 @@ const THEME = {
   headFontFace: "Cambria",
   bodyFontFace: "Calibri",
   colors: {
-    dk1: "1F2933", lt1: "FFFFFF", dk2: "374151", lt2: "F3F4F6",
-    accent1: "1B998B",   // teal: our final result / what worked
-    accent2: "E4572E",   // orange: anomalies / what failed
-    accent3: "9CA3AF", accent4: "6B7280", accent5: "F2B134", accent6: "2A6F97",
-    hlink: "1B998B", folHlink: "6B7280",
+    dk1: "251F1B", lt1: "FFFFFF", dk2: "4E4D4C", lt2: "F6F6F6",
+    accent1: "B85F73",   // mauve: our final result / what worked
+    accent2: "EB5757",   // red: anomalies / what failed
+    accent3: "BF889D",   // light mauve: subtitles on the dark slide, divider lines
+    accent4: "4E4D4C",   // grey: captions, page numbers, arrows
+    accent5: "F9C25C", accent6: "F28D5A",
+    hlink: "B85F73", folHlink: "4E4D4C",
   },
 };
 
@@ -116,7 +119,7 @@ pres.addSection({ title: "Užduotis ir duomenys" });
     run("Teste yra 1571 eilutė ir "), run("39 anomalijų žymos", { bold: true, color: ORANGE }), run(" (straipsnyje minimi 42 įvykiai). Kiekviena žyma yra vienas laiko momentas, kai dėžė buvo purtoma arba apversta."),
   ], { x: LEFT, y: 1.55, w: 4.9, h: 4.6, fontSize: 17, paraSpaceAfter: 16, objectName: "Užduoties tekstas" });
   const p = img(s, OLD("fig_anomaly.png"), 6.0, 1.4, 6.73, "Testo atkarpa 2021-01-21: pagreičio ir magnetinio lauko RMS pagal ašis, vertikalios linijos žymi anomalijas", "Anomalijų pavyzdys");
-  caption(s, "Testo atkarpa 2021-01-21. Žymos (oranžinės linijos) sutampa su gravitacijos ašies pasikeitimu: dėžė apverčiama ant kito šono.", 6.0, p.bottom + 0.1, 6.73, 0.6);
+  caption(s, "Testo atkarpa 2021-01-21. Žymos (raudonos linijos) sutampa su gravitacijos ašies pasikeitimu: dėžė apverčiama ant kito šono.", 6.0, p.bottom + 0.1, 6.73, 0.6);
   caption(s, "Duomenys: Savic ir kt. (2021), IEEE Access; Lukic, Savic (2021), Zenodo", LEFT, 6.65, 5.0, 0.3, { fontSize: 12 });
   s.addNotes("Kiekviena eilutė yra maždaug 10 sekundžių intervalas: trijų ašių pagreičio ir magnetinio lauko RMS ir GPS. Mokymo faile žymų nėra, todėl modelis mokosi tik normalaus elgesio. Teste 39 žymos, kiekviena yra vienas laiko momentas. Paveiksle matyti, kad žyma dažnai sutampa su momentu, kai gravitacija persikelia į kitą ašį, t. y. dėžė apverčiama.");
 }
@@ -185,7 +188,7 @@ pres.addSection({ title: "Atkartojimas ir vertinimas" });
     run("Tiek įvykių F1 gauna detektorius, kuris aliarmą skelbia visiems langams. Mūsų GRU autoenkoderis gauna 0,818.", { breakLine: true, fontSize: 19 }),
     run("Visa aliarmų serija be žymos skaičiuojama kaip vienas FP, o 47 % testo langų (L = 10) yra ±1 min nuo žymos.", { fontSize: 15, color: GREY }),
   ], { x: 4.6, y: 1.45, w: RIGHT - 4.6, h: 1.4, paraSpaceAfter: 8, valign: "middle", objectName: "Paaiškinimas" });
-  const p = img(s, OLD("fig_timeline.png"), LEFT + 0.25, 3.2, WIDTH - 0.5, "GRU autoenkoderio klaida testo languose laiko tvarka su slenksčiu q95; oranžiniai taškai viršija slenkstį", "Klaidos laiko eilutė");
+  const p = img(s, OLD("fig_timeline.png"), LEFT + 0.25, 3.2, WIDTH - 0.5, "GRU autoenkoderio klaida testo languose laiko tvarka su slenksčiu q95; raudoni taškai viršija slenkstį", "Klaidos laiko eilutė");
   txt(s, "su slenksčiu q95 aliarmą sukelia 48 % testo langų", { x: 6.7, y: 2.9, w: 5.8, h: 0.3, fontSize: 13, color: ORANGE, align: "right", objectName: "Grafiko užrašas" });
   s.addNotes("Straipsnio metrikoje visa aliarmų serija be žymos skaičiuojama kaip vienas klaidingas aliarmas. Be to, beveik pusė langų yra minutės atstumu nuo žymos. Todėl detektorius, kuris aliarmą skelbia visada, gauna 0,947, daugiau nei bet kuris modelis. Apačioje matyti, kad su q95 slenksčiu aliarmą sukelia beveik pusė testo langų. Tokia metrika modelių nesurikiuoja.");
 }
@@ -329,7 +332,7 @@ pres.addSection({ title: "Palyginimas ir išvados" });
   const p = img(s, FIG("fig_overall.png"), LEFT, 1.3, WIDTH, "Pagrindinių metodų eilučių AUROC tose pačiose 1210 testo eilučių", "Palyginimo grafikas");
   // note placed in the empty lower right part of the plot
   txt(s, [run("DAE (0,843) ", { bold: true, color: TEAL }), run("lenkia Isolation Forest su lango rodikliais (0,812) ir 3 MLP vidurkį iš sintetinių anomalijų (0,799).")],
-    { x: p.x + 0.725 * p.w, y: p.y + 0.575 * p.h, w: 0.25 * p.w, h: 1.0, fontSize: 14, fill: { color: "FFFFFF" }, objectName: "Užrašas ant grafiko" });
+    { x: p.x + 0.725 * p.w, y: p.y + 0.575 * p.h, w: 0.25 * p.w, h: 1.0, fontSize: 14, fill: { color: "F6F6F6" }, objectName: "Užrašas ant grafiko" });
   caption(s, "GRU autoenkoderių ir Isolation Forest standartinis nuokrypis tarp paleidimų 0,002–0,007, todėl apie 0,01 skirtumai yra ties patikimumo riba.", LEFT, p.bottom + 0.2, WIDTH, 0.4, { fontSize: 15 });
   s.addNotes("Visi metodai toje pačioje skalėje ir tose pačiose eilutėse. Geriausias yra triukšmą šalinantis GRU autoenkoderis. Mediana ir vidurkis kiek sumažina AUROC, bet mažina klaidingus aliarmus. Klasikinis Isolation Forest yra stiprus palyginimo taškas. Klasifikatoriai iš sintetinių anomalijų atsilieka.");
 }
@@ -379,8 +382,8 @@ function exportPdf() {
   const script = `tell application "Microsoft PowerPoint"
   open POSIX file "${src}"
   delay 2
-  save active presentation in POSIX file "${pdf}" as save as PDF
-  close active presentation saving no
+  save presentation "final.pptx" in POSIX file "${pdf}" as save as PDF
+  close presentation "final.pptx" saving no
 end tell`;
   try {
     execFileSync("osascript", ["-e", script], { timeout: 180000 });

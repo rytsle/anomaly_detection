@@ -1,4 +1,6 @@
-"""Lithuanian figures for the final deck (slides/final.pptx), drawn from the experiment CSVs and the raw data.
+"""Figures for slides/final.pptx, drawn from the project CSVs in the user's palette (see PALETTE below), only
+the colours come from the user's palette (see PALETTE below). Also draws fig_anomaly.png again from the raw data
+and recolours the old fig_timeline.png (its GRU-AE scores are not saved, so it is not redrawn).
 
     uv run --no-project --with pandas --with matplotlib python slides/make_final_figs.py
 
@@ -32,9 +34,21 @@ import data as D  # noqa: E402
 OUT = HERE / "final_figs"
 OUT.mkdir(exist_ok=True)
 
-# ---------------------------------------------------------------- style (deck theme)
-INK, DK2, TEAL, ORANGE = "#1F2933", "#374151", "#1B998B", "#E4572E"
-GREY, MID, LIGHT, BLUE, YELLOW = "#9CA3AF", "#6B7280", "#E5E7EB", "#2A6F97", "#F2B134"
+# ---------------------------------------------------------------- style (deck theme, palette version)
+# PALETTE = ["#251f1b", "#f6f6f6", "#4e4d4c", "#ffffff", "#f9c25c", "#f28d5a", "#eb5757", "#b85f73", "#bc7488", "#bf889d"]
+# The names are the roles of the original script, so every call below is unchanged:
+#   TEAL   = what worked / our result      -> mauve  #b85f73
+#   ORANGE = anomalies / what failed       -> red    #eb5757
+#   INK, DK2 = text, "our" neutral series  -> #251f1b
+#   MID    = axes, baselines, classic      -> #4e4d4c
+#   GREY   = light comparison series (paper, training data, half B, other sessions) -> yellow #f9c25c (never text)
+#   BLUE   = half A                         -> #4e4d4c (dark against the yellow half B)
+#   VAL    = validation-sessions step       -> #bf889d (a light tint of "worked")
+#   LIGHT  = connector lines and SD bands   -> #4e4d4c at low alpha; plot area #f6f6f6 with a white grid
+INK, DK2, TEAL, ORANGE = "#251f1b", "#251f1b", "#b85f73", "#eb5757"
+GREY, MID, BLUE, YELLOW = "#f9c25c", "#4e4d4c", "#4e4d4c", "#f9c25c"
+VAL, PANEL, WHITE = "#bf889d", "#f6f6f6", "#ffffff"
+LIGHT = (0x4E / 255, 0x4D / 255, 0x4C / 255, 0.28)  # #4e4d4c, 28 % opaque over the #f6f6f6 plot area
 
 _cal = Path("/Applications/Microsoft PowerPoint.app/Contents/Resources/DFonts")
 for f in ("Calibri.ttf", "Calibrib.ttf", "Calibrii.ttf"):
@@ -45,7 +59,7 @@ plt.rcParams.update({
     "font.family": FONT, "font.size": 15, "axes.titlesize": 16, "axes.labelsize": 15, "xtick.labelsize": 14,
     "ytick.labelsize": 14, "legend.fontsize": 14, "axes.edgecolor": MID, "axes.labelcolor": INK, "xtick.color": INK,
     "ytick.color": INK, "text.color": INK, "axes.spines.top": False, "axes.spines.right": False,
-    "axes.grid": True, "grid.color": LIGHT, "grid.linewidth": 0.8, "axes.axisbelow": True,
+    "axes.facecolor": PANEL, "axes.grid": True, "grid.color": WHITE, "grid.linewidth": 1.2, "axes.axisbelow": True,
     "axes.titleweight": "bold", "axes.titlelocation": "left", "axes.titlepad": 10, "legend.frameon": False,
     "savefig.dpi": 220, "axes.formatter.use_locale": False,
 })
@@ -66,7 +80,7 @@ def comma(nd: int):
 def save(fig, name: str) -> None:
     from PIL import Image
 
-    fig.savefig(OUT / name, facecolor="white")
+    fig.savefig(OUT / name, facecolor=WHITE)
     plt.close(fig)
     Image.open(OUT / name).convert("RGB").save(OUT / name)  # no alpha channel: pure white in the PDF
     print("saved", OUT / name)
@@ -273,7 +287,7 @@ def fig_attention():
     fig, ax = plt.subplots(1, 2, figsize=(12.13, 4.6), gridspec_kw=dict(width_ratios=[1.3, 1]), sharey=True)
     y = np.arange(len(keys))[::-1]
     b = AT.loc["Baseline"]
-    ax[0].axvspan(b.auroc - b.auroc_sd, b.auroc + b.auroc_sd, color=LIGHT, alpha=0.9, lw=0)
+    ax[0].axvspan(b.auroc - b.auroc_sd, b.auroc + b.auroc_sd, color=MID, alpha=0.14, lw=0)
     ax[0].axvline(b.auroc, color=MID, lw=1.2, ls="--")
     for yi, k in zip(y, keys):
         r = AT.loc[k]
@@ -313,16 +327,17 @@ def fig_pipeline():
             ("+ validacijos sesijos", C.VAL, "val"),
             ("GRU-AE, L = 9", "GRU imu6 L=9", "step"),
             ("DAE σ = 0,5, L = 9", REC, "rec")]
-    col = {"base": MID, "step": DK2, "val": BLUE, "rec": TEAL}
+    col = {"base": MID, "step": DK2, "val": VAL, "rec": TEAL}
     fig, ax = plt.subplots(1, 2, figsize=(12.13, 4.6), sharey=True, gridspec_kw=dict(width_ratios=[1, 1.05]))
     y = np.arange(len(rows))[::-1]
     for yi, (lab, k, kind) in zip(y, rows):
         r = IM.loc[k]
         ax[0].errorbar(r.auroc, yi, xerr=r.auroc_sd, fmt="o", color=col[kind], ms=9, capsize=4, lw=1.5)
-        ax[0].text(r.auroc, yi + 0.28, c3(r.auroc), ha="center", fontsize=13, color=col[kind])
+        tc = MID if kind == "val" else col[kind]  # the light validation tint is too pale for text
+        ax[0].text(r.auroc, yi + 0.28, c3(r.auroc), ha="center", fontsize=13, color=tc)
         ax[1].barh(yi, r.flagged_pct, color=col[kind], height=0.6)
         ax[1].text(r.flagged_pct + 0.8, yi, f"{D.pct(r.flagged_pct)} %  (TP {D.n1(r.tp)}, FP {D.n1(r.fp)})", va="center",
-                   fontsize=13, color=col[kind])
+                   fontsize=13, color=tc)
     ax[0].set_yticks(y)
     ax[0].set_yticklabels([r[0] for r in rows])
     ax[0].set_xlim(0.805, 0.855)
@@ -371,7 +386,7 @@ def fig_features():
     m = np.array([C.win[k].auroc for k in Ls])
     s = np.array([C.win[k].auroc_sd for k in Ls])
     cov = [int(C.win[k].coverage) for k in Ls]
-    ax[1].fill_between(Ls, m - s, m + s, color=GREY, alpha=0.3, lw=0)
+    ax[1].fill_between(Ls, m - s, m + s, color=MID, alpha=0.14, lw=0)
     ax[1].plot(Ls, m, "o-", color=DK2, ms=8, lw=2)
     ax[1].scatter([9], [C.win[9].auroc], s=150, facecolor="none", edgecolor=TEAL, lw=2.2, zorder=4)
     for L_, v, cv in zip(Ls, m, cov):
@@ -435,7 +450,7 @@ def fig_alarms():
     for yi, (lt, k), c in zip(y, rows, colors):
         r = IM.loc[k]
         ax[0].barh(yi, r.tp, color=c, height=0.62)
-        ax[0].text(r.tp - 0.8, yi, D.n1(r.tp), va="center", ha="right", fontsize=13, color="white", fontweight="bold")
+        ax[0].text(r.tp - 0.8, yi, D.n1(r.tp), va="center", ha="right", fontsize=13, color=WHITE, fontweight="bold")
         ax[1].barh(yi, r.fp, color=c, height=0.62)
         ax[1].text(r.fp + 0.3, yi, D.n1(r.fp), va="center", fontsize=13, color=c)
     ax[0].axvline(36, color=INK, ls=":", lw=1.2)
@@ -699,7 +714,83 @@ def fig_overall():
     save(fig, "fig_overall.png")
 
 
+# ---- the two older slides/ figures ----
+def fig_anomaly():
+    """slides/fig_anomaly.png (make_figs.py) drawn again: test data 2021-01-21 15:00-15:20, IMU per axis, labels."""
+    from matplotlib.dates import DateFormatter
+
+    w = test[(test.t >= "2021-01-21 15:00") & (test.t <= "2021-01-21 15:20")]
+    a = ANOM[(ANOM >= w.t.min()) & (ANOM <= w.t.max())]
+    rc = {"font.family": "DejaVu Sans", "font.size": 12, "axes.labelsize": 12, "xtick.labelsize": 12,
+          "ytick.labelsize": 12, "legend.fontsize": 11, "axes.edgecolor": MID, "grid.linewidth": 1.0}
+    with plt.rc_context(rc):
+        fig, ax = plt.subplots(2, 1, figsize=(6.3, 4.2), sharex=True)
+        cols = {"x": DK2, "y": GREY, "z": TEAL}
+        for axis, c in cols.items():
+            ax[0].plot(w.t, w[f"ACC_{axis}_RMS"], color=c, lw=1.8, label=f"{axis} ašis")
+            ax[1].plot(w.t, w[f"MAG_{axis}_RMS"], color=c, lw=1.8)
+        for x in ax:
+            x.set_axisbelow(True)
+            for t_ in a:
+                x.axvline(t_, color=ORANGE, lw=1.6)
+        ax[0].set_ylabel("pagreitis (m/s²)")
+        ax[1].set_ylabel("magnetinis laukas (µT)")
+        h_, l_ = ax[0].get_legend_handles_labels()
+        fig.legend(h_, l_, ncol=3, loc="upper center", frameon=False, fontsize=11)
+        ax[1].xaxis.set_major_formatter(DateFormatter("%H:%M"))
+        ax[1].set_xlabel("laikas, 2021-01-21")
+        fig.tight_layout(rect=(0, 0, 1, 0.95))
+        fig.set_dpi(200)
+        fig.savefig(OUT / "fig_anomaly.png", dpi=200, facecolor=WHITE)
+        plt.close(fig)
+    from PIL import Image
+
+    Image.open(OUT / "fig_anomaly.png").convert("RGB").save(OUT / "fig_anomaly.png")
+    print("saved", OUT / "fig_anomaly.png")
+
+
+def fig_timeline():
+    """slides/fig_timeline.png recoloured, not redrawn: its GRU-AE errors come from a retrain in make_figs.py that
+    was not saved. Every pixel is read as one source colour blended with white (antialiasing, alpha 0.3 label
+    lines) and blended again with the new colour over the new background (#f6f6f6 inside the axes, white outside)."""
+    from PIL import Image
+
+    src = Image.open(HERE / "fig_timeline.png").convert("RGBA")
+    rgba = np.asarray(src, float) / 255
+    p = rgba[..., :3] * rgba[..., 3:] + (1 - rgba[..., 3:])  # flatten on white
+    hx = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float) / 255  # noqa: E731
+    old = ["#1B998B", "#E4572E", "#1F2933", "#6B7280", "#E5E7EB"]  # teal, orange, ink, axes grey, grid
+    new = [TEAL, ORANGE, INK, MID, WHITE]
+    K, K2 = np.stack([hx(c) for c in old]), np.stack([hx(c) for c in new])
+    d = 1 - p  # distance from white
+    best_a, best_r, best_k = None, None, None
+    for k in range(len(old)):
+        v = 1 - K[k]
+        a = np.clip((d @ v) / (v @ v), 0, 1)
+        r = np.linalg.norm(d - a[..., None] * v, axis=-1)
+        if best_r is None:
+            best_a, best_r, best_k = a, r, np.zeros(a.shape, int)
+        else:
+            m = r < best_r
+            best_a, best_r, best_k = np.where(m, a, best_a), np.where(m, r, best_r), np.where(m, k, best_k)
+    # axes area: right of the left spine, above the bottom spine, below the top of the grid lines
+    is_grid = (np.abs(p - hx("#E5E7EB")).max(-1) < 0.01)
+    is_spine = (np.abs(p - hx("#6B7280")).max(-1) < 0.01)
+    rows, cols_ = np.nonzero(is_grid)
+    left = int(np.argmax(is_spine.sum(0)))  # the left spine is the longest axes-grey column
+    bottom = int(np.argmax(is_spine.sum(1)))  # the bottom spine is the longest axes-grey row
+    top, right = int(rows.min()), int(cols_.max())
+    assert 150 < left < 220 and 620 < bottom < 680 and top < 60 and right > 2350, (left, bottom, top, right)
+    bg = np.ones_like(p)
+    bg[top:bottom + 1, left:right + 1] = hx(PANEL)
+    out = bg - best_a[..., None] * (bg - K2[best_k])
+    Image.fromarray(np.round(out * 255).astype(np.uint8), "RGB").save(OUT / "fig_timeline.png")
+    print("saved", OUT / "fig_timeline.png", "(recoloured)")
+
+
 if __name__ == "__main__":
+    fig_anomaly()
+    fig_timeline()
     for f in (fig_eda, fig_repro, fig_eval, fig_attention, fig_pipeline, fig_features, fig_sigma, fig_alarms,
               fig_scores, fig_starts, fig_sessions_1112, fig_synth, fig_variants, fig_overall):
         f()

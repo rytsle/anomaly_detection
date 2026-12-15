@@ -9,7 +9,7 @@ Rekomenduojamas modelis visur: DAE σ = 0,5, 6 IMU, L = 9, trys paleidimai (seed
 | Duomenys | Eilučių AUROC |
 |---|---|
 | Tik pagreitis (3 stulpeliai) | 0,778 |
-| Tik magnetinis laukas (3 stulpeliai) | 0,768 |
+| Tik magnetinis laukas (3 stulpeliai) | 0,767 |
 | Abu (komandos rekomenduojamas modelis) | 0,843 |
 
 Abu jutikliai papildo vienas kitą. Pagreitis rodo gravitacijos kryptį ir purtymą, magnetinis laukas rodo pasisukimą Žemės lauko atžvilgiu.
@@ -50,3 +50,17 @@ Ilgesnis langas nepasiekia sesijos pradžių, todėl visi ilgiai lyginami tose p
 Ilgesni langai negerina: AUROC mažesnis, AUPRC krinta nuo 0,784 iki 0,699, pasiekiama mažiau žymų.
 Skirtumo nuo L = 9 95 % intervalai (sesijų bootstrap) dažniausiai apima 0: pvz. L = 12 pusėje B [-0,049; 0,015], visose bendrose
 eilutėse [-0,040; 0,001]. Kryptis nuosekliai neigiama, bet statistiškai neįrodyta (testo sesijų mažai). Hiperparametrai nederinti pagal L.
+
+## 4. Kodėl nepersidengiančių langų AUROC didesnis (`nonoverlap_why.py`, `nonoverlap_why.csv`)
+
+Tas pats DAE, trys paleidimai kiekvienam būdui (nepersidengiantiems langams dar trys pradžios poslinkiai 0, 4, 8).
+
+| Mokymas | Mokymo žingsnių | AUROC |
+|---|---|---|
+| Persidengiantys langai, iki 60 epochų (komandos) | ~6 140 | 0,843 |
+| Persidengiantys langai, 7 epochos | ~1 160 | 0,849 |
+| Nepersidengiantys langai, 60 epochų | ~1 120 | 0,851 |
+| Nepersidengiantys langai, iki 600 epochų | ~2 150 | 0,845 |
+
+AUROC kinta kartu su mokymo trukme, o ne su langų persidengimu. Skirtumai nedideli, sklaida tarp paleidimų 0,003–0,006.
+Skriptas į šį aplanką perkeltas vėliau ir čia dar nepaleistas iš naujo (tik patikrinta, kad kompiliuojasi).

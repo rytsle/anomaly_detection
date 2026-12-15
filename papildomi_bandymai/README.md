@@ -30,7 +30,23 @@ Fiksuotas sąrašas, parinkta pagal pusę A, tikrinta pusėje B. TP / FP imti ta
 | Vien pasvirimo kampas (be tinklo) | 0,799 | 36 |
 
 Pastaba: du langų ilgiai kartu yra artimi komandos 9a bandymui (L = 6 tik sesijų pradžioms). Čia L = 5 vertina visas eilutes.
-Langų ilgiai 5–10 ir 20 jau tirti (EXPERIMENTS.md 2 ir 5.3 skyriai); ilgesni langai (12–20) su denoising modeliu netirti.
+Langų ilgiai 5–10 ir 20 jau tirti (EXPERIMENTS.md 2 ir 5.3 skyriai); ilgesni langai (12–20) su denoising modeliu išbandyti žemiau (3 skyrius).
 
 Nė vienas pagerėjimas nėra patikimas: geriausio (nepersidengiantys langai) skirtumo nuo komandos DAE pusėje B 95 % intervalas
 buvo [-0,015; 0,024] ir prie q95 randama 33 anomalijos vietoj 36. Testas turi tik apie 3 sesijas su žymomis patikros pusėje.
+
+## 3. Ilgesni langai su triukšmu (`ilgesni_langai.py`, `ilgesni_langai.csv`)
+
+DAE σ = 0,5, 6 IMU, tie patys hiperparametrai kaip komandos (h 16, latent 8, validacijos sesijos), 3 paleidimai.
+Ilgesnis langas nepasiekia sesijos pradžių, todėl visi ilgiai lyginami tose pačiose 1 140 eilučių (iš 1 210 CORE), 38 % teigiamų.
+
+| L | AUROC | Pusė A | Pusė B | AUPRC | Žymos, kurias pasiekia bent viena eilutė |
+|---|---|---|---|---|---|
+| 9 | 0,853 | 0,836 | 0,874 | 0,784 | 36 |
+| 12 | 0,838 | 0,827 | 0,857 | 0,744 | 36 |
+| 15 | 0,831 | 0,822 | 0,842 | 0,713 | 34 |
+| 20 | 0,836 | 0,837 | 0,834 | 0,699 | 32 |
+
+Ilgesni langai negerina: AUROC mažesnis, AUPRC krinta nuo 0,784 iki 0,699, pasiekiama mažiau žymų.
+Skirtumo nuo L = 9 95 % intervalai (sesijų bootstrap) dažniausiai apima 0: pvz. L = 12 pusėje B [-0,049; 0,015], visose bendrose
+eilutėse [-0,040; 0,001]. Kryptis nuosekliai neigiama, bet statistiškai neįrodyta (testo sesijų mažai). Hiperparametrai nederinti pagal L.

@@ -1,0 +1,9 @@
+method,AUROC,A,B,TP_q95,FP_q95,TP_36pct,FP_36pct
+team: DAE,0.843,0.824,0.868,36.0,12.0,36,11
+"each channel scaled, mean",0.834,0.816,0.86,36.0,14.667,35,16
+"each channel scaled, worst channel",0.825,0.811,0.849,35.0,16.333,33,15
+DAE + Isolation Forest,0.832,0.813,0.857,36.0,14.0,37,17
+DAE + tilt from session's past,0.843,0.829,0.864,36.0,14.0,36,12
+tilt only (no network),0.799,0.798,0.798,36.0,15.0,34,10
+DAE L=9 + DAE L=5,0.846,0.831,0.869,35.667,15.0,36,14
+DAE trained on NON-overlapping windows,0.851,0.839,0.87,33.0,10.0,34,14

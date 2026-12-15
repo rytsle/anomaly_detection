@@ -1,0 +1,36 @@
+# Papildomi bandymai (Klaudija)
+
+Komandos failai nekeisti. Visi skriptai naudoja `improved_gru.ipynb` paruošimo celę, todėl duomenys, langai, vertinimas
+ir pusės A / B yra tokie patys kaip ten. Paleisti iš šio aplanko (`python sensors.py`, `python new_ideas.py`), kiekvienas ~5–15 min CPU.
+Rekomenduojamas modelis visur: DAE σ = 0,5, 6 IMU, L = 9, trys paleidimai (seed 0, 1, 2).
+
+## 1. Mokymas be vieno jutiklio (`sensors.py`, `runs_sensors.csv`)
+
+| Duomenys | Eilučių AUROC |
+|---|---|
+| Tik pagreitis (3 stulpeliai) | 0,778 |
+| Tik magnetinis laukas (3 stulpeliai) | 0,768 |
+| Abu (komandos rekomenduojamas modelis) | 0,843 |
+
+Abu jutikliai papildo vienas kitą. Pagreitis rodo gravitacijos kryptį ir purtymą, magnetinis laukas rodo pasisukimą Žemės lauko atžvilgiu.
+Netinka tik absoliutus magnetinio lauko lygis, nes jis priklauso nuo sesijos (komandos EXPERIMENTS.md 1 ir 5.2 skyriai).
+
+## 2. Kitos idėjos be vėlavimo (`new_ideas.py`, `naujos_idejos.csv`)
+
+Fiksuotas sąrašas, parinkta pagal pusę A, tikrinta pusėje B. TP / FP imti tada, kai pažymima ~36 % langų.
+
+| Idėja | AUROC | Rasta iš 39 |
+|---|---|---|
+| Komandos DAE | 0,843 | 36 |
+| Mokymas nepersidengiančiais langais (1 202 vietoj 10 578) | 0,851 | 33 |
+| Du langų ilgiai (9 ir 5) | 0,846 | 36 |
+| DAE + pasvirimo kampas nuo ankstesnių sesijos eilučių | 0,843 | 36 |
+| DAE + Isolation Forest | 0,832 | 36 |
+| Kiekvieno kanalo klaida normuota atskirai | 0,825–0,834 | 35–36 |
+| Vien pasvirimo kampas (be tinklo) | 0,799 | 36 |
+
+Pastaba: du langų ilgiai kartu yra artimi komandos 9a bandymui (L = 6 tik sesijų pradžioms). Čia L = 5 vertina visas eilutes.
+Langų ilgiai 5–10 ir 20 jau tirti (EXPERIMENTS.md 2 ir 5.3 skyriai); ilgesni langai (12–20) su denoising modeliu netirti.
+
+Nė vienas pagerėjimas nėra patikimas: geriausio (nepersidengiantys langai) skirtumo nuo komandos DAE pusėje B 95 % intervalas
+buvo [-0,015; 0,024] ir prie q95 randama 33 anomalijos vietoj 36. Testas turi tik apie 3 sesijas su žymomis patikros pusėje.
